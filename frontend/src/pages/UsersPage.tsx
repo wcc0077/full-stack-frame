@@ -7,7 +7,7 @@ export function UsersPage() {
   const [isCreating, setIsCreating] = useState(false)
 
   // 获取用户列表
-  const { data: users, isLoading, error } = useQuery({
+  const { data: usersData, isLoading, error } = useQuery({
     queryKey: ['users'],
     queryFn: () => userApi.getUsers(),
   })
@@ -32,10 +32,13 @@ export function UsersPage() {
   if (isLoading) return <div>加载中...</div>
   if (error) return <div>加载失败</div>
 
+  const users = usersData?.items ?? []
+  const total = usersData?.total ?? 0
+
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-        <h1>用户管理</h1>
+        <h1>用户管理 <span style={{ fontSize: '0.875rem', color: '#6b7280' }}>(共 {total} 人)</span></h1>
         <button
           className="btn btn-primary"
           onClick={() => setIsCreating(true)}
@@ -53,10 +56,10 @@ export function UsersPage() {
       )}
 
       <div>
-        {users?.length === 0 ? (
+        {users.length === 0 ? (
           <div className="card">暂无用户数据</div>
         ) : (
-          users?.map((user) => (
+          users.map((user) => (
             <UserCard
               key={user.id}
               user={user}
@@ -76,6 +79,9 @@ function UserCard({ user, onDelete }: { user: User; onDelete: () => void }) {
         <div>
           <h3 style={{ marginBottom: '0.25rem' }}>{user.username}</h3>
           <p style={{ color: '#6b7280', fontSize: '0.875rem' }}>{user.email}</p>
+          {user.phone && (
+            <p style={{ color: '#6b7280', fontSize: '0.875rem' }}>手机: {user.phone}</p>
+          )}
           <span
             style={{
               display: 'inline-block',
@@ -111,6 +117,7 @@ function CreateUserForm({
     username: '',
     email: '',
     password: '',
+    phone: '',
   })
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -139,6 +146,16 @@ function CreateUserForm({
             value={formData.email}
             onChange={(e) => setFormData({ ...formData, email: e.target.value })}
             required
+          />
+        </div>
+        <div style={{ marginBottom: '1rem' }}>
+          <label style={{ display: 'block', marginBottom: '0.25rem' }}>手机号</label>
+          <input
+            className="input"
+            type="tel"
+            value={formData.phone ?? ''}
+            onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+            placeholder="选填"
           />
         </div>
         <div style={{ marginBottom: '1rem' }}>

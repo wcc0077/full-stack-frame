@@ -44,12 +44,13 @@ def error(code: int = ResponseCode.INTERNAL_ERROR, message: str = "error") -> Ap
 
 # User Schemas
 class UserBase(BaseModel):
-    username: str
-    email: EmailStr
+    username: Optional[str] = None
+    email: Optional[EmailStr] = None
+    phone: Optional[str] = None
 
 
 class UserCreate(UserBase):
-    password: str
+    password: Optional[str] = None
 
 
 class UserResponse(UserBase):
@@ -65,6 +66,7 @@ class UserResponse(UserBase):
 class UserUpdate(BaseModel):
     username: Optional[str] = None
     email: Optional[EmailStr] = None
+    phone: Optional[str] = None
     is_active: Optional[bool] = None
 
 

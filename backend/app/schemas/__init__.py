@@ -10,16 +10,31 @@ from app.schemas.user import (
     UserUpdate,
     UserListResponse,
 )
+from app.schemas.auth import (
+    SendCodeRequest,
+    SendCodeResponse,
+    PhoneLoginRequest,
+    TokenResponse,
+    LoginResponse,
+)
 
 __all__ = [
+    # Common
     "ApiResponse",
     "ResponseCode",
     "success",
     "created",
     "error",
+    # User
     "UserBase",
     "UserCreate",
     "UserResponse",
     "UserUpdate",
     "UserListResponse",
+    # Auth
+    "SendCodeRequest",
+    "SendCodeResponse",
+    "PhoneLoginRequest",
+    "TokenResponse",
+    "LoginResponse",
 ]
