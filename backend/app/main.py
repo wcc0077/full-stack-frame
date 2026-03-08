@@ -29,6 +29,7 @@ def create_app() -> FastAPI:
         docs_url="/docs",
         redoc_url="/redoc",
         lifespan=lifespan,
+        redirect_slashes=False,  # 禁用自动重定向，避免 CORS 问题
     )
 
     # CORS 中间件

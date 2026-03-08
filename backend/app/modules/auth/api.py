@@ -1,20 +1,26 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Header
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
 from datetime import timedelta
+from typing import Optional
+import redis.asyncio as redis
 
 from app.core.database import get_db
-from app.models.user import User
-from app.schemas.auth import (
+from app.core.redis import get_redis
+from app.modules.user.model import User
+from app.modules.user.service import UserService
+from app.modules.user.schema import ApiResponse, success
+from app.modules.auth.schema import (
     SendCodeRequest,
     SendCodeResponse,
     PhoneLoginRequest,
     LoginResponse,
     TokenResponse,
 )
-from app.schemas.user import ApiResponse, success, created
-from app.services.sms_service import verification_service
-from app.services.auth_service import create_access_token
+from app.modules.auth.service import (
+    create_access_token,
+    verify_token,
+    verification_service,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -66,19 +72,11 @@ async def login_with_phone(
         )
 
     # 查找用户
-    result = await db.execute(select(User).where(User.phone == request.phone))
-    user = result.scalar_one_or_none()
+    user = await UserService.get_by_phone(db, request.phone)
 
     # 如果用户不存在，自动注册
     if not user:
-        user = User(
-            phone=request.phone,
-            username=f"用户{request.phone[-4:]}",  # 默认用户名
-            is_active=True,
-        )
-        db.add(user)
-        await db.commit()
-        await db.refresh(user)
+        user = await UserService.create_from_phone(db, request.phone)
 
     # 检查用户状态
     if not user.is_active:
@@ -109,10 +107,33 @@ async def login_with_phone(
 
 
 @router.post("/logout", response_model=ApiResponse[None])
-async def logout():
+async def logout(
+    authorization: Optional[str] = Header(None),
+    cache: redis.Redis = Depends(get_redis)
+):
     """
     退出登录
 
-    客户端清除本地存储的 Token 即可
+    将 Token 加入黑名单，使其失效
     """
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="未提供认证信息"
+        )
+
+    token = authorization.replace("Bearer ", "")
+
+    # 验证 Token
+    token_data = verify_token(token)
+    if not token_data:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token 无效"
+        )
+
+    # 将 Token 加入黑名单（存储到 Redis，过期时间与 Token 一致）
+    blacklist_key = f"token:blacklist:{token}"
+    await cache.setex(blacklist_key, 86400, "1")  # 24小时过期
+
     return success(message="退出成功")

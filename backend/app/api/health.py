@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 import redis.asyncio as redis
 
 from app.core.redis import get_redis
-from app.schemas import success, ApiResponse
+from app.modules.user.schema import success, ApiResponse
 from pydantic import BaseModel
 from typing import Optional
 

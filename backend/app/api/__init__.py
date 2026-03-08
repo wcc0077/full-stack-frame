@@ -1,7 +1,7 @@
 from fastapi import APIRouter
-from app.api.users import router as users_router
+from app.modules.user.api import router as users_router
+from app.modules.auth.api import router as auth_router
 from app.api.health import router as health_router
-from app.api.auth import router as auth_router
 
 api_router = APIRouter()
 
